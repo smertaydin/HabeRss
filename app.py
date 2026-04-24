@@ -18,7 +18,7 @@ STATIC_DIR = BASE_DIR / "static"
 DEFAULT_FEEDS = ["https://12punto.com.tr/rss"]
 MAX_ITEMS_PER_FEED = 30
 REQUEST_TIMEOUT = 12
-USER_AGENT = "LocalRSSFeed/1.0 (+http://localhost)"
+USER_AGENT = "HabeRss/1.0"
 
 app = Flask(__name__, static_folder=str(STATIC_DIR), static_url_path="")
 
@@ -287,6 +287,11 @@ def default_feeds():
     return jsonify({"feeds": DEFAULT_FEEDS})
 
 
+@app.get("/api/health")
+def health():
+    return jsonify({"status": "ok"})
+
+
 @app.post("/api/aggregate")
 def aggregate():
     payload = request.get_json(silent=True) or {}
@@ -297,7 +302,7 @@ def aggregate():
 
 
 def run() -> None:
-    host = "127.0.0.1"
+    host = os.environ.get("HOST", "0.0.0.0")
     port = int(os.environ.get("PORT", "8000"))
     print(f"RSS uygulamasi http://{host}:{port} adresinde hazir.")
     app.run(host=host, port=port, debug=False)
