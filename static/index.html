@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>RSS Pulse</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="panel panel-left">
+        <section class="composer-card">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Feed Manager</p>
+              <h2>Kaynak ekle</h2>
+            </div>
+            <button type="button" id="add-default-button" class="ghost-button">Ornek ekle</button>
+          </div>
+
+          <form id="feed-entry-form" class="feed-entry-form">
+            <input
+              id="feed-url-input"
+              name="feed-url"
+              type="url"
+              placeholder="https://ornek.com/rss"
+              autocomplete="off">
+            <button type="submit" id="add-feed-button">Ekle</button>
+          </form>
+
+          <div class="feed-toolbar">
+            <p class="toolbar-title">Aktif kaynaklar</p>
+            <button type="button" id="clear-feeds-button" class="ghost-button">Temizle</button>
+          </div>
+
+          <div id="feed-chip-list" class="feed-chip-list"></div>
+
+          <form id="feed-form" class="feed-form">
+            <button type="submit" id="refresh-button">Feed'i yenile</button>
+          </form>
+
+          <section id="status-box" class="status-box" hidden></section>
+        </section>
+
+        <section class="meta-card">
+          <div class="meta-row">
+            <span>Kaynak</span>
+            <strong id="source-count">0</strong>
+          </div>
+          <div class="meta-row">
+            <span>Haber</span>
+            <strong id="item-count">0</strong>
+          </div>
+          <div class="meta-row">
+            <span>Son guncelleme</span>
+            <strong id="updated-at">-</strong>
+          </div>
+          <div class="meta-row">
+            <span>Akis tipi</span>
+            <strong>Zamana gore sirali</strong>
+          </div>
+          <div class="meta-row">
+            <span>Gorunum</span>
+            <strong>Kart + gorsel</strong>
+          </div>
+        </section>
+      </aside>
+
+      <main class="panel panel-main">
+        <div class="timeline-header">
+          <div>
+            <h2>Son haberler</h2>
+          </div>
+          <p class="timeline-note">Kartlara tiklayarak orijinal habere gidebilirsin.</p>
+        </div>
+
+        <section id="feed-list" class="feed-list"></section>
+      </main>
+    </div>
+
+    <template id="feed-item-template">
+      <article class="feed-item">
+        <a class="feed-link" target="_blank" rel="noreferrer noopener">
+          <div class="feed-copy">
+            <div class="feed-item-head">
+              <div class="source-badge">
+                <img class="source-logo" alt="" hidden>
+                <div class="source-logo-fallback"></div>
+                <span class="source-name"></span>
+              </div>
+              <time class="published-at"></time>
+            </div>
+            <h3 class="item-title"></h3>
+            <p class="item-description"></p>
+            <div class="feed-item-footer">
+              <span class="read-more">Habere git</span>
+            </div>
+          </div>
+          <div class="feed-visual">
+            <img class="item-image" alt="" hidden>
+            <div class="image-placeholder">No Image</div>
+          </div>
+        </a>
+      </article>
+    </template>
+
+    <template id="feed-chip-template">
+      <div class="feed-chip">
+        <span class="feed-chip-label"></span>
+        <button type="button" class="feed-chip-remove" aria-label="Kaynak kaldir">x</button>
+      </div>
+    </template>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
