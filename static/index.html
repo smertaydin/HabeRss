@@ -9,13 +9,25 @@
   <body>
     <div class="shell">
       <aside class="panel panel-left">
+        <section class="currency-card">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Piyasalar</p>
+            </div>
+            <span id="currency-date" class="currency-date">-</span>
+          </div>
+
+          <div id="currency-list" class="currency-list">
+            <div class="currency-skeleton">Kurlar yukleniyor...</div>
+          </div>
+        </section>
+
         <section class="composer-card">
           <div class="section-heading">
             <div>
-              <p class="eyebrow">Feed Manager</p>
+              <p class="eyebrow">Haber kaynakları</p>
               <h2>Kaynak ekle</h2>
             </div>
-            <button type="button" id="add-default-button" class="ghost-button">Ornek ekle</button>
           </div>
 
           <form id="feed-entry-form" class="feed-entry-form">
@@ -36,7 +48,7 @@
           <div id="feed-chip-list" class="feed-chip-list"></div>
 
           <form id="feed-form" class="feed-form">
-            <button type="submit" id="refresh-button">Feed'i yenile</button>
+            <button type="submit" id="refresh-button">Yenile</button>
           </form>
 
           <section id="status-box" class="status-box" hidden></section>
@@ -52,16 +64,16 @@
             <strong id="item-count">0</strong>
           </div>
           <div class="meta-row">
-            <span>Son guncelleme</span>
+            <span>Son güncelleme</span>
             <strong id="updated-at">-</strong>
           </div>
           <div class="meta-row">
-            <span>Akis tipi</span>
-            <strong>Zamana gore sirali</strong>
+            <span>Akış tipi</span>
+            <strong>Zamana gore sıralı</strong>
           </div>
           <div class="meta-row">
-            <span>Gorunum</span>
-            <strong>Kart + gorsel</strong>
+            <span>Görünüm</span>
+            <strong>Kart + görsel</strong>
           </div>
         </section>
       </aside>
@@ -71,7 +83,7 @@
           <div>
             <h2>Son haberler</h2>
           </div>
-          <p class="timeline-note">Kartlara tiklayarak orijinal habere gidebilirsin.</p>
+          <p class="timeline-note">Kartlara tıklayarak haberi önizleyebilirsin.</p>
         </div>
 
         <section id="feed-list" class="feed-list"></section>
@@ -80,7 +92,7 @@
 
     <template id="feed-item-template">
       <article class="feed-item">
-        <a class="feed-link" target="_blank" rel="noreferrer noopener">
+        <a class="feed-link" rel="noreferrer noopener">
           <div class="feed-copy">
             <div class="feed-item-head">
               <div class="source-badge">
@@ -92,15 +104,15 @@
             </div>
             <h3 class="item-title"></h3>
             <p class="item-description"></p>
-            <div class="feed-item-footer">
-              <span class="read-more">Habere git</span>
-            </div>
           </div>
           <div class="feed-visual">
             <img class="item-image" alt="" hidden>
             <div class="image-placeholder">No Image</div>
           </div>
         </a>
+        <div class="feed-item-footer">
+          <span class="read-more">Habere git</span>
+        </div>
       </article>
     </template>
 
@@ -110,6 +122,42 @@
         <button type="button" class="feed-chip-remove" aria-label="Kaynak kaldir">x</button>
       </div>
     </template>
+
+    <aside id="article-preview" class="article-preview" aria-hidden="true">
+      <div class="preview-scrim" data-preview-close></div>
+      <section class="preview-panel" role="dialog" aria-modal="true" aria-labelledby="preview-title">
+        <header class="preview-header">
+          <div class="preview-heading">
+            <p id="preview-source" class="preview-source"></p>
+            <h2 id="preview-title">Haber onizleme</h2>
+            <a id="preview-url" class="preview-url" target="_blank" rel="noreferrer noopener"></a>
+          </div>
+          <div class="preview-actions">
+            <a id="preview-open-original" class="preview-action" target="_blank" rel="noreferrer noopener">Orijinali ac</a>
+            <button
+              type="button"
+              id="preview-reader-switch"
+              class="reader-switch"
+              role="switch"
+              aria-checked="false">
+              <span class="reader-switch-track" aria-hidden="true">
+                <span class="reader-switch-thumb"></span>
+              </span>
+              <span>Okuyucu</span>
+            </button>
+            <button type="button" id="preview-close" class="preview-close" aria-label="Onizlemeyi kapat">x</button>
+          </div>
+        </header>
+        <div class="preview-frame-shell">
+          <div id="preview-loading" class="preview-loading">Sayfa yukleniyor...</div>
+          <article id="preview-reader" class="preview-reader" hidden></article>
+          <iframe
+            id="preview-frame"
+            title="Haber onizleme"
+            referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+      </section>
+    </aside>
 
     <script src="/app.js"></script>
   </body>

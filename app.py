@@ -4,6 +4,7 @@ import os
 import re
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
@@ -19,8 +20,121 @@ DEFAULT_FEEDS = ["https://12punto.com.tr/rss"]
 MAX_ITEMS_PER_FEED = 30
 REQUEST_TIMEOUT = 12
 USER_AGENT = "HabeRss/1.0"
+READER_MIN_TEXT_LENGTH = 450
 
 app = Flask(__name__, static_folder=str(STATIC_DIR), static_url_path="")
+
+
+class ReaderHTMLParser(HTMLParser):
+    block_tags = {"h1", "h2", "h3", "p", "li", "blockquote"}
+    content_tags = {"article", "main"}
+    skip_tags = {"script", "style", "noscript", "svg", "canvas", "form", "nav", "header", "footer"}
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.title_parts: list[str] = []
+        self.meta_title = ""
+        self.meta_description = ""
+        self.meta_image = ""
+        self.blocks: list[dict] = []
+        self.content_blocks: list[dict] = []
+        self.current_tag = ""
+        self.current_parts: list[str] | None = None
+        self.in_title = False
+        self.content_depth = 0
+        self.skip_depth = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        tag = tag.lower()
+        attr_map = {name.lower(): value or "" for name, value in attrs}
+
+        if tag in self.skip_tags:
+            self.skip_depth += 1
+            return
+
+        if self.skip_depth:
+            return
+
+        if tag in self.content_tags:
+            self.content_depth += 1
+
+        if tag == "title":
+            self.in_title = True
+            return
+
+        if tag == "meta":
+            self._handle_meta(attr_map)
+            return
+
+        if tag in self.block_tags:
+            self.current_tag = tag
+            self.current_parts = []
+
+    def handle_endtag(self, tag: str) -> None:
+        tag = tag.lower()
+
+        if tag in self.skip_tags and self.skip_depth:
+            self.skip_depth -= 1
+            return
+
+        if self.skip_depth:
+            return
+
+        if tag == "title":
+            self.in_title = False
+            return
+
+        if tag in self.block_tags and self.current_parts is not None:
+            text = summarize_text(" ".join(self.current_parts))
+            if len(text) >= 24:
+                block = {"tag": self.current_tag, "text": text}
+                self.blocks.append(block)
+                if self.content_depth:
+                    self.content_blocks.append(block)
+            self.current_tag = ""
+            self.current_parts = None
+
+        if tag in self.content_tags and self.content_depth:
+            self.content_depth -= 1
+
+    def handle_data(self, data: str) -> None:
+        if self.skip_depth:
+            return
+
+        if self.in_title:
+            self.title_parts.append(data)
+
+        if self.current_parts is not None:
+            self.current_parts.append(data)
+
+    def _handle_meta(self, attrs: dict[str, str]) -> None:
+        key = attrs.get("property") or attrs.get("name")
+        content = attrs.get("content", "").strip()
+        if not key or not content:
+            return
+
+        key = key.lower()
+        if key in {"og:title", "twitter:title"} and not self.meta_title:
+            self.meta_title = content
+        elif key in {"description", "og:description", "twitter:description"} and not self.meta_description:
+            self.meta_description = content
+        elif key in {"og:image", "twitter:image"} and not self.meta_image:
+            self.meta_image = content
+
+    def article(self, source_url: str) -> dict:
+        blocks = self.content_blocks if self.content_blocks else self.blocks
+        title = summarize_text(self.meta_title or " ".join(self.title_parts))
+        paragraphs = [block["text"] for block in blocks]
+        text_length = sum(len(paragraph) for paragraph in paragraphs)
+
+        return {
+            "available": len(paragraphs) >= 3 and text_length >= READER_MIN_TEXT_LENGTH,
+            "url": source_url,
+            "title": title,
+            "description": summarize_text(self.meta_description),
+            "image_url": self.meta_image,
+            "content": paragraphs[:80],
+        }
 
 
 def strip_tag(tag: str) -> str:
@@ -262,6 +376,23 @@ def aggregate_feeds(urls: list[str]) -> dict:
     }
 
 
+def read_article(url: str) -> dict:
+    parsed = urlparse(url)
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        raise ValueError("Gecerli bir haber adresi gerekiyor")
+
+    request_obj = Request(url, headers={"User-Agent": USER_AGENT})
+    with urlopen(request_obj, timeout=REQUEST_TIMEOUT) as response:
+        content_type = response.headers.get("Content-Type", "")
+        if "html" not in content_type.lower():
+            raise ValueError("Okuyucu modu icin HTML sayfasi bulunamadi")
+        body = response.read(1_500_000)
+
+    parser = ReaderHTMLParser()
+    parser.feed(body.decode("utf-8", errors="replace"))
+    return parser.article(url)
+
+
 @app.get("/")
 def index():
     return send_from_directory(STATIC_DIR, "index.html")
@@ -290,6 +421,15 @@ def default_feeds():
 @app.get("/api/health")
 def health():
     return jsonify({"status": "ok"})
+
+
+@app.get("/api/reader")
+def reader():
+    url = request.args.get("url", "").strip()
+    try:
+        return jsonify(read_article(url))
+    except (HTTPError, URLError, TimeoutError, ValueError) as exc:
+        return jsonify({"available": False, "error": str(exc)}), 200
 
 
 @app.post("/api/aggregate")
